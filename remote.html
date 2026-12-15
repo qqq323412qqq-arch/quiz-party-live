@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a1033">
+<title>搶答派對｜主持人遙控</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Outfit:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="remote">
+  <div class="brand" id="title">搶答派對</div>
+  <div class="status glass">
+    <div class="phase" id="phase"></div>
+    <div class="qline" id="qline"></div>
+    <div class="ans" id="ans"></div>
+  </div>
+  <div class="stats">
+    <div class="glass"><b id="players">0</b><span>玩家</span></div>
+    <div class="glass"><b id="answered">–</b><span>已作答</span></div>
+    <div class="glass"><b id="timer">–</b><span>剩餘秒數</span></div>
+  </div>
+  <button class="btn go" id="next">開始遊戲 ▶</button>
+  <div class="row">
+    <button class="btn ghost" id="reset">重新開始</button>
+  </div>
+</div>
+
+<script src="mqtt.min.js"></script>
+<script src="live-common.js"></script>
+<script src="live-client.js"></script>
+<script src="common.js"></script>
+<script>
+const KEY = new URLSearchParams(location.search).get('key') || '';
+const $ = (id) => document.getElementById(id);
+let tick = null;
+
+async function host(action) {
+  if (navigator.vibrate) navigator.vibrate(20);
+  const r = await fetch('/api/host/' + action, { method: 'POST', headers: { 'x-host-key': KEY } });
+  if (r.status === 403) alert('遙控金鑰錯誤，請重新掃投影幕上的「手機遙控」QR code');
+}
+$('next').onclick = () => host('next');
+$('reset').onclick = () => confirm('確定要把所有人的分數歸零、回到大廳嗎？') && host('reset');
+
+const PHASE = { lobby: '等待玩家加入', ready: '題目準備中', question: '作答中', reveal: '公布答案', final: '遊戲結束' };
+
+function render(s) {
+  clearInterval(tick);
+  const q = s.question;
+  $('title').textContent = s.title;
+  $('phase').textContent = (q ? `第 ${q.index + 1} / ${q.total} 題・` : '') + PHASE[s.phase];
+  $('qline').textContent = q ? q.question : s.phase === 'final' ? '🏆 投影幕正在公布最終排名' : '讓大家掃投影幕上的 QR code 加入';
+  $('ans').innerHTML = s.phase === 'reveal'
+    ? `正解：${LETTERS[q.answer]}. ${esc(q.options[q.answer])}（答對 ${s.correctCount} 人）`
+    : '';
+  if (s.phase === 'reveal' && s.leaderboard[0]) $('ans').innerHTML += `<br>目前第一：${esc(s.leaderboard[0].name)}（${s.leaderboard[0].score} 分）`;
+  $('players').textContent = s.playerCount;
+  $('answered').textContent = s.phase === 'question' ? `${s.answeredCount}/${s.playerCount}` : '–';
+  $('timer').textContent = '–';
+  if (s.phase === 'question') {
+    const end = Date.now() + s.remainingMs;
+    const upd = () => ($('timer').textContent = Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    upd();
+    tick = setInterval(upd, 250);
+  }
+  $('next').textContent = {
+    lobby: '開始遊戲 ▶',
+    ready: '準備中…',
+    question: '提早結束這題 ⏹',
+    reveal: q && q.index + 1 >= q.total ? '公布最終排名 🏆' : '下一題 ▶',
+    final: '遊戲結束',
+  }[s.phase];
+  $('next').disabled = s.phase === 'ready' || s.phase === 'final';
+}
+
+if (!KEY) alert('沒有遙控金鑰，請掃投影幕上的「手機遙控」QR code');
+const es = new EventSource('/events?role=host');
+es.onmessage = (e) => render(JSON.parse(e.data));
+</script>
+</body>
+</html>

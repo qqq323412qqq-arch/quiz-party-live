@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搶答派對｜投影幕</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Outfit:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="host">
+  <header>
+    <div id="title" class="brand">搶答派對</div>
+    <div class="controls">
+      <button id="btnRemote" title="用手機控制遊戲">📱 手機遙控</button>
+      <button id="btnReset" title="分數歸零、回到大廳">重新開始</button>
+      <button id="btnFull" title="F 鍵">全螢幕</button>
+      <button id="btnNext" class="primary" title="空白鍵 / Enter">開始遊戲 ▶</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="modal" class="modal hidden">
+  <div class="box glass">
+    <h3>📱 用手機遙控</h3>
+    <img id="remoteQr" alt="遙控器 QR code">
+    <p>主持人用手機掃這個 QR code，<br>就能用手機按「下一題」。<br>掃完請馬上關閉，別讓來賓掃到。</p>
+    <button id="btnCloseModal">關閉</button>
+  </div>
+</div>
+
+<script src="mqtt.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="game.js"></script>
+<script src="live-common.js"></script>
+<script src="live-host.js"></script>
+<script src="common.js"></script>
+<script>
+const KEY = new URLSearchParams(location.search).get('key') || '';
+const $main = document.getElementById('main');
+const $next = document.getElementById('btnNext');
+let tick = null;
+let lastKey = null;
+
+async function host(action) {
+  if (action === 'reset' && !confirm('確定要把所有人的分數歸零、回到大廳嗎？')) return;
+  const r = await fetch('/api/host/' + action, { method: 'POST', headers: { 'x-host-key': KEY } });
+  if (r.status === 403) alert('主持人金鑰錯誤：請使用伺服器啟動時印出的 /host?key=... 網址');
+}
+$next.onclick = () => host('next');
+document.getElementById('btnReset').onclick = () => host('reset');
+document.getElementById('btnFull').onclick = toggleFull;
+document.getElementById('btnRemote').onclick = () => {
+  document.getElementById('remoteQr').src = window.QR_REMOTE;
+  document.getElementById('modal').classList.remove('hidden');
+};
+document.getElementById('btnCloseModal').onclick = () => document.getElementById('modal').classList.add('hidden');
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); host('next'); }
+  if (e.key === 'f' || e.key === 'F') toggleFull();
+  if (e.key === 'Escape') document.getElementById('modal').classList.add('hidden');
+});
+if (!KEY) setTimeout(() => alert('沒有主持人金鑰，畫面只能看不能控制。請用終端機印出的 /host?key=... 網址開啟。'), 300);
+
+const optionHtml = (o, i) => `<div class="option opt-${i}"><span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span></div>`;
+const dotsHtml = (q) => `<div class="dots">${Array.from({ length: q.total }, (_, i) => `<i class="${i < q.index ? 'done' : i === q.index ? 'now' : ''}"></i>`).join('')}</div>`;
+
+function render(s) {
+  document.getElementById('title').textContent = s.title;
+  clearInterval(tick);
+
+  const q = s.question;
+  $next.textContent = {
+    lobby: '開始遊戲 ▶',
+    ready: '準備中…',
+    question: '提早結束 ⏹',
+    reveal: q && q.index + 1 >= q.total ? '看最終排名 🏆' : '下一題 ▶',
+    final: '遊戲結束',
+  }[s.phase];
+  $next.disabled = s.phase === 'ready' || s.phase === 'final';
+
+  // 同一畫面只更新數字，不整頁重畫（避免動畫一直重播）
+  const key = s.phase + '|' + (q ? q.index : '') + '|' + (s.phase === 'lobby' ? s.playerCount : '');
+  const same = key === lastKey;
+  lastKey = key;
+
+  if (s.phase === 'lobby') {
+    $main.innerHTML = `
+      <div class="lobby">
+        <div class="qr-card glass">
+          <div class="qr"><img src="${window.QR_JOIN}" alt="QR code"></div>
+          <div class="tag">掃描 QR code 或輸入網址加入</div>
+          <div class="url">${esc(s.joinUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
+        </div>
+        <div>
+          <div class="eyebrow">QUIZ PARTY</div>
+          <h1 class="grad-text">${esc(s.title)}</h1>
+          <div class="steps">
+            <span class="glass"><b>1</b>掃 QR code</span>
+            <span class="glass"><b>2</b>輸入暱稱</span>
+            <span class="glass"><b>3</b>答對又快就高分</span>
+          </div>
+          <div class="count-line"><span class="num">${s.playerCount}</span>位玩家已加入</div>
+          <div class="name-cloud">${s.players.slice(-60).map((n) => `<span class="chip glass">${avatar(n)}${esc(n)}</span>`).join('')}</div>
+          ${s.playerCount === 0 ? '<div class="waiting-hint">等待玩家加入中…</div>' : ''}
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (s.phase === 'ready') {
+    if (same) return;
+    $main.innerHTML = `
+      <div class="q-top"><span class="pill glass">第 ${q.index + 1} / ${q.total} 題</span>${dotsHtml(q)}</div>
+      <div class="q-card glass">${esc(q.question)}</div>
+      <div class="q-mid"><div class="ready">
+        <div class="big grad-text">Q${q.index + 1}</div>
+        <div class="lbl">看清楚題目，準備搶答！</div>
+        <div class="ready-bar" id="rb"><div></div></div>
+      </div></div>`;
+    const rb = document.getElementById('rb');
+    rb.firstElementChild.style.transitionDuration = s.readyMs + 'ms';
+    requestAnimationFrame(() => requestAnimationFrame(() => rb.classList.add('go')));
+    return;
+  }
+
+  if (s.phase === 'question') {
+    if (!same) {
+      $main.innerHTML = `
+        <div class="q-top"><span class="pill glass">第 ${q.index + 1} / ${q.total} 題</span>${dotsHtml(q)}<span class="hint">答對才有分・越快越高分</span></div>
+        <div class="q-card glass">${esc(q.question)}</div>
+        <div class="q-mid">
+          <div class="ring" id="ring"><span>${q.time}</span></div>
+          <div class="stat glass"><div class="num" id="ansNum"></div><div class="lbl">已作答</div><div class="bar"><div id="ansBar"></div></div></div>
+        </div>
+        <div class="options">${q.options.map(optionHtml).join('')}</div>`;
+    }
+    document.getElementById('ansNum').innerHTML = `${s.answeredCount}<small> / ${s.playerCount}</small>`;
+    document.getElementById('ansBar').style.width = (s.playerCount ? (s.answeredCount / s.playerCount) * 100 : 0) + '%';
+    const end = Date.now() + s.remainingMs;
+    const $r = document.getElementById('ring');
+    const upd = () => {
+      const left = Math.max(0, end - Date.now());
+      const sec = Math.ceil(left / 1000);
+      $r.firstChild.textContent = sec;
+      $r.style.setProperty('--p', (left / (q.time * 1000)) * 100);
+      $r.classList.toggle('low', sec <= 5);
+    };
+    upd();
+    tick = setInterval(upd, 100);
+    return;
+  }
+
+  if (s.phase === 'reveal') {
+    if (same) return;
+    const max = Math.max(1, ...s.distribution);
+    const fastest = s.fastest.length
+      ? `⚡ 最快答對 ${s.fastest.map((f) => `<span class="chip glass">${avatar(f.name)}${esc(f.name)} <small>${f.sec}s</small></span>`).join('')}`
+      : '😱 這題沒有人答對！';
+    $main.innerHTML = `
+      <div class="q-top"><span class="pill glass">第 ${q.index + 1} / ${q.total} 題</span>${dotsHtml(q)}<span class="hint">答對 ${s.correctCount} / ${s.playerCount} 人</span></div>
+      <div class="reveal-grid">
+        <div class="panel glass">
+          <div class="q-mini">${esc(q.question)}</div>
+          <div class="chart" style="grid-template-columns:repeat(${q.options.length},1fr)">
+            ${q.options.map((o, i) => `
+              <div class="col opt-${i} ${i === q.answer ? 'right' : 'wrong'}">
+                <div class="cnt">${s.distribution[i]}</div>
+                <div class="bar" style="height:${(s.distribution[i] / max) * 100}%;animation-delay:${i * 0.08}s"></div>
+                <span class="letter">${LETTERS[i]}</span>
+              </div>`).join('')}
+          </div>
+          <div class="answer-line opt-${q.answer}"><span class="letter">${LETTERS[q.answer]}</span>正解：${esc(q.options[q.answer])}</div>
+          <div class="fastest">${fastest}</div>
+        </div>
+        <div class="panel glass">
+          <h2>🏆 目前排行榜</h2>
+          <ol class="board">${s.leaderboard.map((p) => `
+            <li class="r${p.rank}"><span class="rk">${['', '🥇', '🥈', '🥉'][p.rank] || p.rank}</span>${avatar(p.name)}
+              <span class="nm">${esc(p.name)}${p.streak >= 2 ? ` <span class="fire">🔥${p.streak}</span>` : ''}</span>
+              ${p.lastPoints ? `<span class="gain">+${p.lastPoints}</span>` : ''}<span class="sc">${p.score}</span></li>`).join('')}
+          </ol>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (s.phase === 'final') {
+    if (same) return;
+    const lb = s.leaderboard;
+    const pod = (p, n) => p
+      ? `<div class="pod p${n}"><div class="who">${n === 1 ? '<div class="crown">👑</div>' : ''}${avatar(p.name)}<div class="nm">${esc(p.name)}</div><div class="pts">${p.score} 分</div></div><div class="step">${n}</div></div>`
+      : `<div class="pod p${n}"></div>`;
+    $main.innerHTML = `
+      <div class="final">
+        <div class="eyebrow">FINAL RESULTS</div>
+        <h1 class="grad-text">最終排名</h1>
+        <div class="podium">${pod(lb[1], 2)}${pod(lb[0], 1)}${pod(lb[2], 3)}</div>
+        <div class="rest">${lb.slice(3).map((p) => `<span class="chip glass">${avatar(p.name)}${esc(p.name)} <small>#${p.rank}・${p.score}</small></span>`).join('')}</div>
+      </div>`;
+    setTimeout(confetti, 2400);
+  }
+}
+
+function confetti() {
+  const colors = ['#ff7a9c', '#5ab8ff', '#ffd36b', '#b18cff', '#ffd58a', '#fff'];
+  for (let i = 0; i < 180; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = 2.5 + Math.random() * 3 + 's';
+    d.style.animationDelay = Math.random() * 1.5 + 's';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 8000);
+  }
+}
+
+const es = new EventSource('/events?role=host');
+es.onmessage = (e) => render(JSON.parse(e.data));
+</script>
+</body>
+</html>

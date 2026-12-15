@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a1033">
+<title>搶答派對</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Outfit:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="play">
+  <div class="bar" id="bar"></div>
+  <div id="view" class="center"></div>
+</div>
+
+<script src="mqtt.min.js"></script>
+<script src="live-common.js"></script>
+<script src="live-client.js"></script>
+<script src="common.js"></script>
+<script>
+const $view = document.getElementById('view');
+const $bar = document.getElementById('bar');
+let id = localStorage.getItem('quizPlayerId');
+let es = null;
+let state = null;
+let tick = null;
+let sending = false;
+let lastKey = '';
+
+const loading = '<div class="dots-loading"><i></i><i></i><i></i></div>';
+const setBody = (cls) => (document.body.className = cls || '');
+const center = (html) => { $view.className = 'center'; $view.style.cssText = ''; $view.innerHTML = html; };
+
+function showJoin(err = '') {
+  setBody();
+  $bar.innerHTML = '';
+  lastKey = '';
+  center(`
+    <div class="card glass">
+      <div class="logo">QUIZ PARTY</div>
+      <h1 class="grad-text" id="ttl">搶答派對</h1>
+      <div class="sub">輸入暱稱加入遊戲</div>
+      <input id="name" maxlength="12" placeholder="你的暱稱" autocomplete="off" value="${esc(localStorage.getItem('quizName') || '')}">
+      <button class="btn" id="go">加入遊戲</button>
+      <div class="err" id="err">${esc(err)}</div>
+    </div>`);
+  const $name = document.getElementById('name');
+  const join = async () => {
+    const name = $name.value.trim();
+    if (!name) return (document.getElementById('err').textContent = '請輸入暱稱');
+    const r = await fetch('/api/join', { method: 'POST', body: JSON.stringify({ name }) });
+    const d = await r.json();
+    if (!r.ok) return (document.getElementById('err').textContent = d.error);
+    id = d.id;
+    localStorage.setItem('quizPlayerId', id);
+    localStorage.setItem('quizName', name);
+    connect();
+  };
+  document.getElementById('go').onclick = join;
+  $name.onkeydown = (e) => e.key === 'Enter' && join();
+}
+
+function connect() {
+  if (es) es.close();
+  es = new EventSource('/events?id=' + encodeURIComponent(id));
+  es.onmessage = (e) => { state = JSON.parse(e.data); render(state); };
+}
+
+async function answer(i) {
+  if (sending || state.answered) return;
+  sending = true;
+  if (navigator.vibrate) navigator.vibrate(30);
+  document.querySelectorAll('.answers button').forEach((b, j) => { if (j !== i) b.style.opacity = .25; });
+  try {
+    const r = await fetch('/api/answer', { method: 'POST', body: JSON.stringify({ id, choice: i }) });
+    if (!r.ok) {
+      const d = await r.json();
+      center(`<div class="big">⏰</div><div class="msg">${esc(d.error)}</div>`);
+    }
+  } finally {
+    sending = false;
+  }
+}
+
+const picked = (q, i) => `<span class="picked opt-${i}"><span class="letter">${LETTERS[i]}</span>${esc(q.options[i])}</span>`;
+
+function render(s) {
+  clearInterval(tick);
+  if (s.phase === 'unknown') {
+    localStorage.removeItem('quizPlayerId');
+    return showJoin('遊戲已重置，請重新加入');
+  }
+  $bar.innerHTML = `<span class="me">${avatar(s.name)}${esc(s.name)}</span>
+    <span class="scorechip glass">${s.score} 分${s.rank ? `・第 ${s.rank} 名` : ''}</span>`;
+
+  // 同一個畫面不重畫（避免按鈕閃爍）
+  const key = [s.phase, s.question && s.question.index, s.answered, s.phase === 'lobby' ? s.playerCount : ''].join('|');
+  if (key === lastKey) return startClock(s);
+  lastKey = key;
+  setBody();
+  const q = s.question;
+
+  if (s.phase === 'lobby') {
+    center(`<div class="card glass">
+      ${avatar(s.name, 'xl')}
+      <div class="msg">${esc(s.name)}，你已加入！</div>
+      <div class="sub">抬頭看投影幕，等主持人開始<br>目前 ${s.playerCount} 人在場</div>${loading}</div>`);
+  } else if (s.phase === 'ready') {
+    center(`<div class="logo">QUESTION ${q.index + 1} / ${q.total}</div>
+      <div class="big grad-text" style="font-family:var(--num);font-weight:800">Q${q.index + 1}</div>
+      <div class="msg" style="font-size:21px;line-height:1.45">${esc(q.question)}</div>
+      <div class="sub">準備搶答…</div>`);
+  } else if (s.phase === 'question' && !s.answered) {
+    $view.className = '';
+    $view.style.cssText = 'flex:1;display:flex;flex-direction:column';
+    $view.innerHTML = `
+      <div class="qhead"><div class="qtxt">${esc(q.question)}</div><div class="clock glass" id="clock"></div></div>
+      <div class="answers n${q.options.length}">
+        ${q.options.map((o, i) => `<button class="opt-${i}" data-i="${i}"><span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join('')}
+      </div>`;
+    $view.querySelectorAll('.answers button').forEach((b) => (b.onclick = () => answer(+b.dataset.i)));
+    startClock(s);
+  } else if (s.phase === 'question' && s.answered) {
+    center(`<div class="big">🚀</div><div class="msg">已送出！</div>
+      ${picked(q, s.myChoice)}<div class="sub">等待公布答案</div>${loading}`);
+  } else if (s.phase === 'reveal') {
+    const rank = `<div class="rankline">目前第 <b>${s.rank}</b> 名 / ${s.playerCount} 人</div>`;
+    if (!s.answered) {
+      center(`<div class="big">⌛</div><div class="msg">沒來得及作答</div>
+        <div class="sub">正確答案</div>${picked(q, q.answer)}${rank}`);
+    } else if (s.correct) {
+      setBody('res-ok');
+      center(`<div class="big">🎉</div><div class="msg">答對了！</div><div class="points">+${s.points}</div>
+        ${s.streak >= 2 ? `<div class="streak">🔥 連續答對 ${s.streak} 題</div>` : ''}${rank}`);
+    } else {
+      setBody('res-bad');
+      center(`<div class="big">😵</div><div class="msg">差一點！</div>
+        <div class="sub">正確答案</div>${picked(q, q.answer)}${rank}`);
+    }
+  } else if (s.phase === 'final') {
+    const medal = ['', '🥇', '🥈', '🥉'][s.rank] || '🎊';
+    center(`<div class="card glass"><div class="logo">FINAL</div><div class="big">${medal}</div>
+      <div class="msg">最終第 ${s.rank} 名</div><div class="points" style="background:rgba(255,255,255,.1)">${s.score}</div>
+      <div class="sub">謝謝參與！看投影幕公布排名</div></div>`);
+  }
+}
+
+function startClock(s) {
+  const $c = document.getElementById('clock');
+  if (!$c || s.phase !== 'question') return;
+  const end = Date.now() + s.remainingMs;
+  const upd = () => ($c.textContent = `⏱ ${Math.max(0, Math.ceil((end - Date.now()) / 1000))} 秒`);
+  upd();
+  tick = setInterval(upd, 250);
+}
+
+if (id) connect();
+else showJoin();
+</script>
+</body>
+</html>
