@@ -35,8 +35,11 @@
   let queued = false;
 
   const viewFor = (role, id, hv) => (role === 'host' ? hv : engine.playerView(id || ''));
+  // 手機遙控器不需要題目圖片：不經過公共 MQTT 傳送，也省流量
+  const withoutImage = (hv) =>
+    hv.question && hv.question.image ? Object.assign({}, hv, { question: Object.assign({}, hv.question, { image: undefined }) }) : hv;
   function sendRemote(s, hv) {
-    if (client) send(client, topicDown(ROOM, s.cid), { t: 'ev', sid: s.sid, data: viewFor(s.role, s.id, hv || engine.hostView()) });
+    if (client) send(client, topicDown(ROOM, s.cid), { t: 'ev', sid: s.sid, data: viewFor(s.role, s.id, withoutImage(hv || engine.hostView())) });
   }
   function push() {
     if (queued || !engine) return;

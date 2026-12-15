@@ -151,6 +151,12 @@
         readyMs: READY_MS,
         question: showsQuestion() ? publicQuestion(game.phase === 'reveal') : null,
       };
+      // 圖片只給投影幕（不傳到手機，省流量）；揭曉時換成沒打碼的版本
+      if (view.question) {
+        const q = quiz.questions[game.qIndex];
+        const img = game.phase === 'reveal' ? q.revealImage || q.image : q.image;
+        if (img) view.question.image = img;
+      }
       if (game.phase === 'reveal') {
         const q = quiz.questions[game.qIndex];
         const all = [...game.answers.values()];

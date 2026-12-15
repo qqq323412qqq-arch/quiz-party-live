@@ -299,3 +299,7 @@ body.res-ok .sub, body.res-bad .sub { color: rgba(255,255,255,.9); }
 .remote .stats span { font-size: 13px; color: var(--text-dim); }
 .remote .go { margin-top: auto; font-size: 26px; padding: 28px; border-radius: 26px; }
 .remote .row { display: flex; gap: 10px; }
+
+/* 題目圖片 */
+.q-img { max-height: 34vh; max-width: 46vw; border-radius: 2vh; box-shadow: 0 2vh 5vh rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.15); animation: rise-in .6s ease; }
+.q-img.small { display: block; max-height: 20vh; max-width: 100%; margin: 0 auto 2vh; }

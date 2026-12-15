@@ -70,6 +70,7 @@ if (!KEY) setTimeout(() => alert('沒有主持人金鑰，畫面只能看不能�
 
 const optionHtml = (o, i) => `<div class="option opt-${i}"><span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span></div>`;
 const dotsHtml = (q) => `<div class="dots">${Array.from({ length: q.total }, (_, i) => `<i class="${i < q.index ? 'done' : i === q.index ? 'now' : ''}"></i>`).join('')}</div>`;
+const imgHtml = (q) => (q.image ? `<img class="q-img" src="${q.image}" alt="">` : '');
 
 function render(s) {
   document.getElementById('title').textContent = s.title;
@@ -119,8 +120,8 @@ function render(s) {
     $main.innerHTML = `
       <div class="q-top"><span class="pill glass">第 ${q.index + 1} / ${q.total} 題</span>${dotsHtml(q)}</div>
       <div class="q-card glass">${esc(q.question)}</div>
-      <div class="q-mid"><div class="ready">
-        <div class="big grad-text">Q${q.index + 1}</div>
+      <div class="q-mid">${imgHtml(q)}<div class="ready">
+        ${q.image ? '' : `<div class="big grad-text">Q${q.index + 1}</div>`}
         <div class="lbl">看清楚題目，準備搶答！</div>
         <div class="ready-bar" id="rb"><div></div></div>
       </div></div>`;
@@ -136,6 +137,7 @@ function render(s) {
         <div class="q-top"><span class="pill glass">第 ${q.index + 1} / ${q.total} 題</span>${dotsHtml(q)}<span class="hint">答對才有分・越快越高分</span></div>
         <div class="q-card glass">${esc(q.question)}</div>
         <div class="q-mid">
+          ${imgHtml(q)}
           <div class="ring" id="ring"><span>${q.time}</span></div>
           <div class="stat glass"><div class="num" id="ansNum"></div><div class="lbl">已作答</div><div class="bar"><div id="ansBar"></div></div></div>
         </div>
@@ -168,6 +170,7 @@ function render(s) {
       <div class="reveal-grid">
         <div class="panel glass">
           <div class="q-mini">${esc(q.question)}</div>
+          ${q.image ? `<img class="q-img small" src="${q.image}" alt="">` : ''}
           <div class="chart" style="grid-template-columns:repeat(${q.options.length},1fr)">
             ${q.options.map((o, i) => `
               <div class="col opt-${i} ${i === q.answer ? 'right' : 'wrong'}">
