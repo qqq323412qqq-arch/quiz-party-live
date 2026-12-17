@@ -46,7 +46,7 @@ async function host(action) {
 $('next').onclick = () => host('next');
 $('reset').onclick = () => confirm('確定要把所有人的分數歸零、回到大廳嗎？') && host('reset');
 
-const PHASE = { lobby: '等待玩家加入', ready: '題目準備中', question: '作答中', reveal: '公布答案', final: '遊戲結束' };
+const PHASE = { lobby: '等待玩家加入', ready: '題目準備中', question: '作答中', show: '舉手搶答（不計分）', reveal: '公布答案', final: '遊戲結束' };
 
 function render(s) {
   clearInterval(tick);
@@ -71,6 +71,7 @@ function render(s) {
     lobby: '開始遊戲 ▶',
     ready: '準備中…',
     question: '提早結束這題 ⏹',
+    show: q && q.index + 1 >= q.total ? '公布最終排名 🏆' : '下一題 ▶',
     reveal: q && q.index + 1 >= q.total ? '公布最終排名 🏆' : '下一題 ▶',
     final: '遊戲結束',
   }[s.phase];

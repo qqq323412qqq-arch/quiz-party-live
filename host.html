@@ -81,6 +81,7 @@ function render(s) {
     lobby: '開始遊戲 ▶',
     ready: '準備中…',
     question: '提早結束 ⏹',
+    show: q && q.index + 1 >= q.total ? '看最終排名 🏆' : '下一題 ▶',
     reveal: q && q.index + 1 >= q.total ? '看最終排名 🏆' : '下一題 ▶',
     final: '遊戲結束',
   }[s.phase];
@@ -112,6 +113,15 @@ function render(s) {
           ${s.playerCount === 0 ? '<div class="waiting-hint">等待玩家加入中…</div>' : ''}
         </div>
       </div>`;
+    return;
+  }
+
+  if (s.phase === 'show') {
+    if (same) return;
+    $main.innerHTML = `
+      <div class="q-top"><span class="pill glass">第 ${q.index + 1} / ${q.total} 題</span>${dotsHtml(q)}<span class="hint">🙋 現場舉手搶答</span></div>
+      <div class="q-card glass show-card">${esc(q.question)}</div>
+      <div class="q-mid">${q.image ? `<img class="q-img big" src="${q.image}" alt="">` : '<div class="show-hand">🙋</div>'}</div>`;
     return;
   }
 

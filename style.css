@@ -303,3 +303,6 @@ body.res-ok .sub, body.res-bad .sub { color: rgba(255,255,255,.9); }
 /* 題目圖片 */
 .q-img { max-height: 34vh; max-width: 46vw; border-radius: 2vh; box-shadow: 0 2vh 5vh rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.15); animation: rise-in .6s ease; }
 .q-img.small { display: block; max-height: 20vh; max-width: 100%; margin: 0 auto 2vh; }
+.q-img.big { max-height: 60vh; max-width: 86vw; }
+.show-card { padding: 2.6vh 4vw; font-size: 4.6vh; }
+.show-hand { font-size: 30vh; animation: pop .6s ease; }

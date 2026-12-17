@@ -30,6 +30,8 @@
       });
     }
 
+    const isShow = (q) => !q.options || !q.options.length;
+
     function clearTimer() {
       if (game.timer) clearTimeout(game.timer);
       game.timer = null;
@@ -41,6 +43,12 @@
       game.answers = new Map();
       game.phase = 'ready';
       for (const p of players.values()) Object.assign(p, { lastPoints: 0, lastCorrect: false, lastChoice: null });
+      // 看圖舉手題：沒有選項，只在投影幕放圖，主持人按下一題就繼續（不計分）
+      if (isShow(quiz.questions[index])) {
+        game.phase = 'show';
+        onChange();
+        return;
+      }
       onChange();
       game.timer = setTimeout(() => {
         const q = quiz.questions[index];
@@ -71,7 +79,7 @@
     }
 
     function next() {
-      if (game.phase === 'lobby' || game.phase === 'reveal') {
+      if (game.phase === 'lobby' || game.phase === 'reveal' || game.phase === 'show') {
         if (game.qIndex + 1 < quiz.questions.length) startQuestion(game.qIndex + 1);
         else {
           game.phase = 'final';
@@ -133,14 +141,14 @@
         index: game.qIndex,
         total: quiz.questions.length,
         question: q.question,
-        options: q.options,
+        options: q.options || [],
         time: q.time,
         answer: withAnswer ? q.answer : undefined,
       };
     }
 
     const remainingMs = () => (game.phase === 'question' ? Math.max(0, game.deadline - Date.now()) : 0);
-    const showsQuestion = () => ['ready', 'question', 'reveal'].includes(game.phase);
+    const showsQuestion = () => ['ready', 'question', 'reveal', 'show'].includes(game.phase);
 
     function hostView() {
       const view = {
