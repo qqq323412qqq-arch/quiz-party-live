@@ -24,6 +24,13 @@
 const $view = document.getElementById('view');
 const $bar = document.getElementById('bar');
 let id = localStorage.getItem('quizPlayerId');
+// 這支手機的代號：連按或網路重送時，投影幕才認得是同一個人
+let device = localStorage.getItem('quizDevice');
+if (!device) {
+  device = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
+  localStorage.setItem('quizDevice', device);
+}
+let joining = false;
 let es = null;
 let state = null;
 let tick = null;
@@ -48,18 +55,34 @@ function showJoin(err = '') {
       <div class="err" id="err">${esc(err)}</div>
     </div>`);
   const $name = document.getElementById('name');
+  const $go = document.getElementById('go');
   const join = async () => {
+    if (joining) return; // 等待回應中，不重複送出
     const name = $name.value.trim();
     if (!name) return (document.getElementById('err').textContent = '請輸入暱稱');
-    const r = await fetch('/api/join', { method: 'POST', body: JSON.stringify({ name }) });
-    const d = await r.json();
-    if (!r.ok) return (document.getElementById('err').textContent = d.error);
+    joining = true;
+    $go.disabled = true;
+    $go.textContent = '加入中…';
+    let r, d;
+    try {
+      r = await fetch('/api/join', { method: 'POST', body: JSON.stringify({ name, device }) });
+      d = await r.json();
+    } catch (e) {
+      r = { ok: false };
+      d = { error: '連線失敗，請再按一次' };
+    }
+    joining = false;
+    if (!r.ok) {
+      $go.disabled = false;
+      $go.textContent = '加入遊戲';
+      return (document.getElementById('err').textContent = d.error);
+    }
     id = d.id;
     localStorage.setItem('quizPlayerId', id);
     localStorage.setItem('quizName', name);
     connect();
   };
-  document.getElementById('go').onclick = join;
+  $go.onclick = join;
   $name.onkeydown = (e) => e.key === 'Enter' && join();
 }
 

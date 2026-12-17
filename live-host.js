@@ -65,7 +65,7 @@
 
   function handleApi(path, body, key, trusted) {
     if (!engine) return { error: '投影幕還沒準備好' };
-    if (path.endsWith('/api/join')) return engine.join(body.name, body.id);
+    if (path.endsWith('/api/join')) return engine.join(body.name, body.id, body.device);
     if (path.endsWith('/api/answer')) return engine.answer(body.id, body.choice);
     if (path.includes('/api/host/')) {
       if (!trusted && key !== HOST_KEY) return { error: '主持人金鑰錯誤' };

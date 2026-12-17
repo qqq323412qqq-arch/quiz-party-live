@@ -97,13 +97,16 @@
       onChange();
     }
 
-    function join(rawName, existingId) {
+    function join(rawName, existingId, rawDevice) {
       if (existingId && players.has(existingId)) return { id: existingId }; // 重新連線
+      // 同一支手機重複送出加入（連按、網路重送）時，回傳同一位玩家，不重複建立
+      const device = String(rawDevice || '').slice(0, 40);
+      if (device) for (const p of players.values()) if (p.device === device) return { id: p.id };
       const name = String(rawName || '').trim().slice(0, 12);
       if (!name) return { error: '請輸入暱稱' };
       if (players.size >= MAX_PLAYERS) return { error: '人數已滿' };
       const id = uid();
-      players.set(id, { id, name, score: 0, lastPoints: 0, lastCorrect: false, lastChoice: null, rank: 0, streak: 0 });
+      players.set(id, { id, name, device, score: 0, lastPoints: 0, lastCorrect: false, lastChoice: null, rank: 0, streak: 0 });
       updateRanks();
       onChange();
       return { id };
