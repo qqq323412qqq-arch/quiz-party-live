@@ -85,12 +85,12 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
    投影幕
    ===================================================== */
 .host { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: calc(2.4 * var(--u)) 3vw calc(3 * var(--u)); gap: 1.8vh; overflow: hidden; }
-.host header { display: flex; justify-content: space-between; align-items: center; font-size: calc(2.2 * var(--u)); }
+.host header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; font-size: max(13px, calc(2.2 * var(--u))); }
 .host header .brand { opacity: .9; }
 .host main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.host .controls { display: flex; gap: .6rem; opacity: .55; transition: opacity .2s; }
+.host .controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; opacity: .55; transition: opacity .2s; }
 .host .controls:hover { opacity: 1; }
-.host .controls button { background: var(--glass-2); border: 1px solid var(--line); padding: .45em 1.1em; border-radius: 99px; font-size: calc(1.7 * var(--u)); }
+.host .controls button { background: var(--glass-2); border: 1px solid var(--line); padding: .45em 1.1em; border-radius: 99px; font-size: max(13px, calc(1.7 * var(--u))); }
 .host .controls button.primary { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #3a2400; font-weight: 800; border: 0; }
 .host .controls button:disabled { opacity: .35; cursor: default; }
 
