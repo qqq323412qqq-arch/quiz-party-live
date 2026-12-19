@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>支援前線 🏃</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Outfit:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .slides-cover { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: calc(2 * var(--u)); }
+  .slides-cover .eyebrow { font-size: calc(2.4 * var(--u)); letter-spacing: .4em; color: var(--gold); }
+  .slides-cover h1 { font-size: calc(10 * var(--u)); margin: 0; font-weight: 900; }
+  .slides-cover .sub { font-size: calc(2.6 * var(--u)); color: var(--text-dim); }
+  .slides-cover .big-icon { font-size: calc(16 * var(--u)); animation: pop .6s ease; }
+  .tap-hint { position: fixed; bottom: calc(2 * var(--u)); left: 0; right: 0; text-align: center; font-size: max(12px, calc(1.6 * var(--u))); color: var(--text-dim); opacity: .6; pointer-events: none; }
+</style>
+</head>
+<body data-game="frontline">
+<!-- 純投影片：不連線、不用掃 QR code。題庫來自 quiz-<遊戲>.json（網頁版）或 /slides.json（伺服器版） -->
+<div class="host">
+  <header>
+    <div id="title" class="brand">關卡</div>
+    <div class="controls">
+      <button id="btnPrev" title="← 鍵">◀ 上一關</button>
+      <button id="btnFull" title="F 鍵">全螢幕</button>
+      <button id="btnNext" class="primary" title="空白鍵 / → 鍵">開始 ▶</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<div class="tap-hint">空白鍵 / → 下一關　← 上一關　F 全螢幕</div>
+
+<script src="common.js"></script>
+<script>
+const $main = document.getElementById('main');
+const $next = document.getElementById('btnNext');
+const $prev = document.getElementById('btnPrev');
+const GAME = new URLSearchParams(location.search).get('game') || document.body.dataset.game || 'frontline';
+let quiz = null;
+let idx = -1; // -1 封面，0..n-1 關卡，n 完成畫面
+let tick = null;
+
+const dotsHtml = (i, n) => `<div class="dots">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('')}</div>`;
+
+function render() {
+  clearInterval(tick);
+  const n = quiz.questions.length;
+  document.getElementById('title').textContent = quiz.title;
+  $prev.disabled = idx < 0;
+  $next.disabled = idx >= n;
+  $next.textContent = idx < 0 ? '開始 ▶' : idx === n - 1 ? '完成 🎉' : idx >= n ? '已完成' : '下一關 ▶';
+
+  if (idx < 0) {
+    $main.innerHTML = `
+      <div class="slides-cover">
+        <div class="big-icon">${esc(quiz.questions[0] && quiz.questions[0].icon || '🏃')}</div>
+        <div class="eyebrow">CHALLENGE</div>
+        <h1 class="grad-text">${esc(quiz.title)}</h1>
+        <div class="sub">共 ${n} 關・準備好就按「開始」</div>
+      </div>`;
+    return;
+  }
+  if (idx >= n) {
+    $main.innerHTML = `
+      <div class="slides-cover">
+        <div class="eyebrow">ALL CLEAR</div>
+        <h1 class="grad-text">${esc(quiz.title)} 完成！🎉</h1>
+      </div>`;
+    confetti();
+    return;
+  }
+
+  const q = quiz.questions[idx];
+  const icon = q.icon || '🙋';
+  const mid = q.image
+    ? `<img class="q-img big" src="${q.image}" alt="">`
+    : q.countdown
+      ? `<div class="ring" id="ring"><span>${q.countdown}</span></div><button class="start-timer" id="startTimer">▶ 開始計時 ${q.countdown} 秒</button>`
+      : `<div class="show-hand">${esc(icon)}</div>`;
+  $main.innerHTML = `
+    <div class="q-top"><span class="pill glass">第 ${idx + 1} / ${n} 關</span>${dotsHtml(idx, n)}<span class="hint">${esc(icon)} ${esc(q.tag || quiz.title)}</span></div>
+    <div class="q-card glass show-card">${esc(q.question)}</div>
+    <div class="q-mid show-mid">${mid}</div>`;
+
+  const $start = document.getElementById('startTimer');
+  if ($start) $start.onclick = (e) => {
+    e.stopPropagation();
+    $start.remove();
+    const $r = document.getElementById('ring');
+    const total = q.countdown * 1000;
+    const end = Date.now() + total;
+    const upd = () => {
+      const left = Math.max(0, end - Date.now());
+      const sec = Math.ceil(left / 1000);
+      $r.firstChild.textContent = sec || '時間到';
+      $r.style.setProperty('--p', (left / total) * 100);
+      $r.classList.toggle('low', sec <= 5);
+      if (!left) { clearInterval(tick); $r.classList.add('done'); }
+    };
+    upd();
+    tick = setInterval(upd, 100);
+  };
+}
+
+const go = (d) => {
+  if (!quiz) return;
+  const n = quiz.questions.length;
+  const to = Math.min(n, Math.max(-1, idx + d));
+  if (to !== idx) { idx = to; render(); }
+};
+$next.onclick = () => go(1);
+$prev.onclick = () => go(-1);
+document.getElementById('btnFull').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+};
+document.addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1);
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('btnFull').click();
+});
+
+function confetti() {
+  const colors = ['#ff7a9c', '#5ab8ff', '#ffd36b', '#b18cff', '#ffd58a', '#fff'];
+  for (let i = 0; i < 180; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = 2.5 + Math.random() * 3 + 's';
+    d.style.animationDelay = Math.random() * 1.5 + 's';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 8000);
+  }
+}
+
+(async () => {
+  const urls = [`quiz-${GAME}.json`, '/slides.json?game=' + encodeURIComponent(GAME)];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (r.ok) { quiz = await r.json(); break; }
+    } catch (e) { /* 試下一個 */ }
+  }
+  if (!quiz) { $main.innerHTML = '<div class="slides-cover"><div class="sub">找不到關卡資料</div></div>'; return; }
+  render();
+})();
+</script>
+</body>
+</html>
