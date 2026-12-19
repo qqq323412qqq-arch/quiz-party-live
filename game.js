@@ -81,7 +81,50 @@
       onChange();
     }
 
+    // ---------- 上一步：主持人按錯時可以退回 ----------
+    // 每次按「下一題」前先記下當時的狀態（含每個人的分數），上一步就還原回去
+    const history = [];
+    const PFIELDS = ['score', 'lastPoints', 'lastCorrect', 'lastChoice', 'rank', 'streak'];
+    function snapshot() {
+      const ps = new Map();
+      for (const [id, p] of players) ps.set(id, Object.fromEntries(PFIELDS.map((f) => [f, p[f]])));
+      history.push({ phase: game.phase, qIndex: game.qIndex, answers: new Map(game.answers), readyMs: game.readyMs, players: ps });
+      if (history.length > 200) history.shift();
+    }
+    function restorePlayers(snap) {
+      for (const [id, p] of players) {
+        const saved = snap.players.get(id);
+        Object.assign(p, saved || { score: 0, lastPoints: 0, lastCorrect: false, lastChoice: null, rank: 0, streak: 0 });
+      }
+      updateRanks();
+    }
+    function restore(snap) {
+      clearTimer();
+      game.phase = snap.phase;
+      game.qIndex = snap.qIndex;
+      game.answers = new Map(snap.answers);
+      game.readyMs = snap.readyMs;
+      restorePlayers(snap);
+      onChange();
+    }
+
+    function back() {
+      if (!history.length) return;
+      if (game.phase === 'reveal') {
+        // 公布答案時按上一步：這題重新作答一次（分數回到這題開始前）
+        if (history[history.length - 1].phase === 'question') history.pop(); // 是「提早結束」造成的，一起撤掉
+        const before = history[history.length - 1];
+        if (!before) return;
+        restorePlayers(before);
+        startQuestion(game.qIndex);
+        return;
+      }
+      // 題目進行中、看圖關卡、最終排名：回到上一個畫面
+      restore(history.pop());
+    }
+
     function next() {
+      if (game.phase === 'lobby' || game.phase === 'reveal' || game.phase === 'show' || game.phase === 'question') snapshot();
       if (game.phase === 'lobby' || game.phase === 'reveal' || game.phase === 'show') {
         if (game.qIndex + 1 < quiz.questions.length) startQuestion(game.qIndex + 1);
         else {
@@ -95,6 +138,7 @@
 
     function reset() {
       clearTimer();
+      history.length = 0;
       game.phase = 'lobby';
       game.qIndex = -1;
       game.answers = new Map();
@@ -166,6 +210,7 @@
         answeredCount: game.answers.size,
         remainingMs: remainingMs(),
         readyMs: game.readyMs || READY_MS,
+        canBack: history.length > 0,
         scored: quiz.questions.some((q) => !isShow(q)), // 全部都是關卡（沒有計分題）時，結尾不顯示排名
         question: showsQuestion() ? publicQuestion(game.phase === 'reveal') : null,
       };
@@ -214,6 +259,6 @@
       return view;
     }
 
-    return { quiz, players, state: game, join, answer, next, reset, clearPlayers, hostView, playerView };
+    return { quiz, players, state: game, join, answer, next, back, reset, clearPlayers, hostView, playerView };
   };
 });

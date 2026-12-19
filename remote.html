@@ -25,6 +25,7 @@
   </div>
   <button class="btn go" id="next">開始遊戲 ▶</button>
   <div class="row">
+    <button class="btn ghost" id="back">◀ 上一步</button>
     <button class="btn ghost" id="reset">重新開始</button>
   </div>
 </div>
@@ -44,6 +45,7 @@ async function host(action) {
   if (r.status === 403) alert('遙控金鑰錯誤，請重新掃投影幕上的「手機遙控」QR code');
 }
 $('next').onclick = () => host('next');
+$('back').onclick = () => host('back');
 $('reset').onclick = () => confirm('確定要把所有人的分數歸零、回到大廳嗎？') && host('reset');
 
 const PHASE = { lobby: '等待玩家加入', ready: '題目準備中', question: '作答中', show: '舉手搶答（不計分）', reveal: '公布答案', final: '遊戲結束' };
@@ -76,6 +78,7 @@ function render(s) {
     final: '遊戲結束',
   }[s.phase];
   $('next').disabled = s.phase === 'ready' || s.phase === 'final';
+  $('back').disabled = !s.canBack;
 }
 
 if (!KEY) alert('沒有遙控金鑰，請掃投影幕上的「手機遙控」QR code');

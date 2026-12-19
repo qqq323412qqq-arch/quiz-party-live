@@ -302,6 +302,7 @@ body.res-ok .sub, body.res-bad .sub { color: rgba(255,255,255,.9); }
 .remote .stats span { font-size: 13px; color: var(--text-dim); }
 .remote .go { margin-top: auto; font-size: 26px; padding: 28px; border-radius: 26px; }
 .remote .row { display: flex; gap: 10px; }
+.remote .row .btn { flex: 1; }
 
 /* 題目圖片 */
 .q-img { max-height: calc(34 * var(--u)); max-width: 46vw; border-radius: calc(2 * var(--u)); box-shadow: 0 calc(2 * var(--u)) calc(5 * var(--u)) rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.15); animation: rise-in .6s ease; }

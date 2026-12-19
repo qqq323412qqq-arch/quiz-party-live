@@ -79,6 +79,7 @@
       if (!trusted && key !== HOST_KEY) return { error: '主持人金鑰錯誤' };
       const action = path.split('/api/host/')[1];
       if (action === 'next') engine.next();
+      else if (action === 'back') engine.back();
       else if (action === 'reset') engine.reset();
       else return { error: 'unknown action' };
       return { ok: true };

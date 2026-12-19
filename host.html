@@ -16,6 +16,7 @@
     <div class="controls">
       <button id="btnRemote" title="用手機控制遊戲">📱 手機遙控</button>
       <button id="btnReset" title="分數歸零、回到大廳">重新開始</button>
+      <button id="btnBack" title="← 鍵：按錯時退回上一個畫面">◀ 上一步</button>
       <button id="btnFull" title="F 鍵">全螢幕</button>
       <button id="btnNext" class="primary" title="空白鍵 / Enter">開始遊戲 ▶</button>
     </div>
@@ -50,6 +51,7 @@ async function host(action) {
   if (r.status === 403) alert('主持人金鑰錯誤：請使用伺服器啟動時印出的 /host?key=... 網址');
 }
 $next.onclick = () => host('next');
+document.getElementById('btnBack').onclick = () => host('back');
 document.getElementById('btnReset').onclick = () => host('reset');
 document.getElementById('btnFull').onclick = toggleFull;
 document.getElementById('btnRemote').onclick = () => {
@@ -63,6 +65,7 @@ function toggleFull() {
 }
 document.addEventListener('keydown', (e) => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); host('next'); }
+  if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); host('back'); }
   if (e.key === 'f' || e.key === 'F') toggleFull();
   if (e.key === 'Escape') document.getElementById('modal').classList.add('hidden');
 });
@@ -86,6 +89,7 @@ function render(s) {
     final: '遊戲結束',
   }[s.phase];
   $next.disabled = s.phase === 'ready' || s.phase === 'final';
+  document.getElementById('btnBack').disabled = !s.canBack;
 
   // 同一畫面只更新數字，不整頁重畫（避免動畫一直重播）
   const key = s.phase + '|' + (q ? q.index : '') + '|' + (s.phase === 'lobby' ? s.playerCount : '');
