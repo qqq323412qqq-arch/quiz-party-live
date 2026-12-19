@@ -53,11 +53,12 @@
 
   /* 梗圖關：大圖＋題目 */
   .meme {
-    height: 56vh; width: auto; max-width: 84vw; object-fit: contain; border-radius: calc(2 * var(--u));
+    height: auto; width: min(84vw, calc(56vh * var(--ar, 1))); object-fit: contain; border-radius: calc(2 * var(--u));
     border: calc(.6 * var(--u)) solid #f2c14e; box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0,0,0,.5);
     margin-bottom: calc(3.5 * var(--u));
   }
   .slide .mission.small { font-size: calc(6 * var(--u)); }
+  .slide .mission.answer { font-size: calc(4.6 * var(--u)); line-height: 1.6; }
 
   /* 倒數（第 3 關）：點按鈕才開始 */
   .timer {
@@ -120,9 +121,20 @@
 </section>
 
 <section class="slide">
+  <div class="tag">第 5 關・解答</div>
+  <img class="meme" src="images/kangxi-1-ans.jpg" alt="解答">
+</section>
+
+<section class="slide">
   <div class="tag">第 6 關・康熙梗圖</div>
   <img class="meme" src="images/kangxi-2.jpg" alt="康熙梗圖 2">
   <div class="mission small">這張梗圖在說<em>什麼</em>？</div>
+</section>
+
+<section class="slide">
+  <div class="tag">第 6 關・解答</div>
+  <img class="meme" src="images/kangxi-2.jpg" alt="解答">
+  <div class="mission small answer">「葦萱你不要露出<em>裝作聽不見</em>的表情好不好！」<br>「證明一下我<em>沒有喝酒</em>啊…」</div>
 </section>
 
 <section class="slide">
@@ -131,9 +143,19 @@
   <div class="mission small">這張梗圖在說<em>什麼</em>？</div>
 </section>
 
+<section class="slide">
+  <div class="tag">第 7 關・解答</div>
+  <img class="meme" src="images/kangxi-3-ans.jpg" alt="解答">
+</section>
+
 <div class="hint">點畫面右邊下一頁・左邊上一頁　← → 換頁 · F 全螢幕</div>
 
 <script>
+  // 圖片依原比例縮放，避免直式螢幕出現空白邊框
+  document.querySelectorAll('.meme').forEach(img => {
+    const fit = () => img.naturalWidth && img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight);
+    img.complete ? fit() : img.addEventListener('load', fit);
+  });
   const slides = document.querySelectorAll('.slide');
   let i = 0;
   function go(n) {
