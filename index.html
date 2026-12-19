@@ -36,6 +36,7 @@ let state = null;
 let tick = null;
 let sending = false;
 let lastKey = '';
+let autoRejoined = false;
 
 const loading = '<div class="dots-loading"><i></i><i></i><i></i></div>';
 const setBody = (cls) => (document.body.className = cls || '');
@@ -114,6 +115,12 @@ function render(s) {
   clearInterval(tick);
   if (s.phase === 'unknown') {
     localStorage.removeItem('quizPlayerId');
+    // 主持畫面換過或重開：用原本的暱稱自動重新加入一次，不用再打字
+    if (localStorage.getItem('quizName') && !autoRejoined) {
+      autoRejoined = true;
+      showJoin();
+      return document.getElementById('go').click();
+    }
     return showJoin('遊戲已重置，請重新加入');
   }
   $bar.innerHTML = `<span class="me">${avatar(s.name)}${esc(s.name)}</span>

@@ -136,6 +136,39 @@
       }
     }
 
+    // ---------- 存檔／讀檔：主持畫面重新整理時，玩家名單與分數不會消失 ----------
+    function exportState() {
+      return {
+        v: 1,
+        players: [...players.values()],
+        phase: game.phase,
+        qIndex: game.qIndex,
+        readyMs: game.readyMs,
+        answers: game.phase === 'reveal' ? [...game.answers] : [],
+        history: history.map((h) => ({ phase: h.phase, qIndex: h.qIndex, readyMs: h.readyMs, answers: [...h.answers], players: [...h.players] })),
+      };
+    }
+    function importState(s) {
+      if (!s || s.v !== 1 || !Array.isArray(s.players)) return false;
+      if (s.qIndex >= quiz.questions.length) return false;
+      clearTimer();
+      players.clear();
+      for (const p of s.players) if (p && p.id) players.set(p.id, p);
+      history.length = 0;
+      for (const h of s.history || []) history.push({ phase: h.phase, qIndex: h.qIndex, readyMs: h.readyMs, answers: new Map(h.answers), players: new Map(h.players) });
+      game.qIndex = s.qIndex;
+      game.readyMs = s.readyMs;
+      game.answers = new Map(s.phase === 'reveal' && Array.isArray(s.answers) ? s.answers : []);
+      updateRanks();
+      if (s.phase === 'ready' || s.phase === 'question') {
+        startQuestion(s.qIndex); // 題目進行到一半：這題重新開始（分數還沒算進去，不受影響）
+      } else {
+        game.phase = s.phase;
+        onChange();
+      }
+      return true;
+    }
+
     function reset() {
       clearTimer();
       history.length = 0;
@@ -259,6 +292,6 @@
       return view;
     }
 
-    return { quiz, players, state: game, join, answer, next, back, reset, clearPlayers, hostView, playerView };
+    return { quiz, players, state: game, join, answer, next, back, reset, clearPlayers, hostView, playerView, exportState, importState };
   };
 });

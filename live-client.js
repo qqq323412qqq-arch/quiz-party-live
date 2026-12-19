@@ -1,6 +1,6 @@
 // 網頁版：玩家手機與主持人遙控。把頁面原本對伺服器的 EventSource / fetch 改走 MQTT 傳給投影幕。
 (function () {
-  const { ROOM, rand, topicUp, topicDown, connect, send, parse } = QP;
+  const { ROOM, rand, topicUp, topicDown, topicAll, connect, send, parse } = QP;
   const streams = {};
   const pending = {};
   let seq = 0;
@@ -23,6 +23,7 @@
   const up = topicUp(ROOM);
   const client = connect(() => {
     client.subscribe(topicDown(ROOM, cid), { qos: 1 });
+    client.subscribe(topicAll(ROOM), { qos: 1 });
     resubscribe();
   });
 
@@ -34,6 +35,7 @@
   client.on('message', (topic, buf) => {
     const m = parse(buf);
     if (!m) return;
+    if (m.t === 'hello') return resubscribe(); // 投影幕剛重新連上：馬上報到，拿回目前畫面
     if (m.t === 'ev' && streams[m.sid] && streams[m.sid].onmessage) streams[m.sid].onmessage({ data: JSON.stringify(m.data) });
     if (m.t === 'res' && pending[m.rid]) { pending[m.rid](m.r); delete pending[m.rid]; }
   });

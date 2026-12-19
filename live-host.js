@@ -1,6 +1,6 @@
 // 網頁版：投影幕就是遊戲主機。題目用密碼解鎖，遊戲規則跑在這個瀏覽器裡，手機透過 MQTT 連進來。
 (function () {
-  const { params, BROKER, rand, topicUp, topicDown, connect, send, parse } = QP;
+  const { params, BROKER, rand, topicUp, topicDown, topicAll, connect, send, parse } = QP;
   const realFetch = window.fetch.bind(window);
 
   // ---------- 房間代碼與主持人金鑰（寫進網址，重新整理也不會變） ----------
@@ -92,15 +92,22 @@
     return { ok: !r.error, status: r.error ? 400 : 200, json: async () => r };
   };
 
-  // 遊戲進行中不小心關掉或重新整理，會遺失分數：先提醒
-  window.addEventListener('beforeunload', (e) => {
-    if (engine && engine.players.size && engine.state.phase !== 'lobby') { e.preventDefault(); e.returnValue = ''; }
-  });
-
   // ---------- 啟動：連線 + 收手機訊息 ----------
   function start(quiz) {
-    engine = createQuizGame(quiz, { readyMs: 3000, onChange: push, joinUrl: () => JOIN_URL });
-    client = connect(() => client.subscribe(topicUp(ROOM), { qos: 1 }));
+    // 遊戲狀態存在這台裝置：主持畫面不小心重新整理或關掉再開，玩家名單與分數都還在
+    const SAVE_KEY = 'qpState:' + ROOM + ':' + (GAME || 'main');
+    let saveQueued = false;
+    const save = () => {
+      if (saveQueued) return;
+      saveQueued = true;
+      setTimeout(() => {
+        saveQueued = false;
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(engine.exportState())); } catch (e) {}
+      }, 200);
+    };
+    engine = createQuizGame(quiz, { readyMs: 3000, onChange: () => { push(); if (engine) save(); }, joinUrl: () => JOIN_URL });
+    try { engine.importState(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')); } catch (e) {}
+    client = connect(() => client.subscribe(topicUp(ROOM), { qos: 1 }, () => send(client, topicAll(ROOM), { t: 'hello' })));
     client.on('message', (topic, buf) => {
       const m = parse(buf);
       if (!m || typeof m.cid !== 'string' || m.cid.length > 20) return;

@@ -7,6 +7,7 @@ window.QP = (function () {
     Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => abc[b % abc.length]).join('');
   const topicUp = (room) => `qp1/${room}/u`;
   const topicDown = (room, cid) => `qp1/${room}/d/${cid}`;
+  const topicAll = (room) => `qp1/${room}/all`; // 投影幕廣播給所有手機（例如主持畫面重新整理後通知大家重新報到）
 
   // 右下角的連線狀態
   let badge;
@@ -59,5 +60,5 @@ window.QP = (function () {
   const send = (client, topic, obj) => client.publish(topic, JSON.stringify(obj), { qos: 1 });
   const parse = (buf) => { try { return JSON.parse(buf.toString()); } catch (e) { return null; } };
 
-  return { params, BROKER, ROOM, rand, topicUp, topicDown, connect, send, parse };
+  return { params, BROKER, ROOM, rand, topicUp, topicDown, topicAll, connect, send, parse };
 })();
