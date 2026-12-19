@@ -1,152 +1,180 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>支援前線 🏃</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Outfit:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<title>支援前線</title>
 <style>
-  .slides-cover { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: calc(2 * var(--u)); }
-  .slides-cover .eyebrow { font-size: calc(2.4 * var(--u)); letter-spacing: .4em; color: var(--gold); }
-  .slides-cover h1 { font-size: calc(10 * var(--u)); margin: 0; font-weight: 900; }
-  .slides-cover .sub { font-size: calc(2.6 * var(--u)); color: var(--text-dim); }
-  .slides-cover .big-icon { font-size: calc(16 * var(--u)); animation: pop .6s ease; }
-  .tap-hint { position: fixed; bottom: calc(2 * var(--u)); left: 0; right: 0; text-align: center; font-size: max(12px, calc(1.6 * var(--u))); color: var(--text-dim); opacity: .6; pointer-events: none; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(ellipse at top, #1f4d3a 0%, #0f2a20 55%, #08170f 100%);
+    color: #fff8ec;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* 直放（手機、iPad 直拿）時用寬度換算字級，才不會被切掉 */
+  :root { --u: min(1vh, 1.15vw); }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: calc(6 * var(--u)) 8vw;
+    opacity: 0; pointer-events: none;
+    transition: opacity .4s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .tag {
+    font-size: calc(3.2 * var(--u)); letter-spacing: .5em; color: #f2c14e;
+    margin-bottom: calc(3 * var(--u)); padding-left: .5em;
+  }
+  .num {
+    font-size: calc(22 * var(--u)); font-weight: 900; line-height: 1;
+    color: #e2473b; text-shadow: 0 calc(.6 * var(--u)) 0 #7a1c15;
+    margin-bottom: calc(4 * var(--u));
+  }
+  .mission {
+    font-size: calc(7.5 * var(--u)); font-weight: 800; line-height: 1.45;
+    letter-spacing: .06em; max-width: 85vw;
+  }
+  .mission em { font-style: normal; color: #f2c14e; }
+  .title {
+    font-size: calc(20 * var(--u)); font-weight: 900; letter-spacing: .15em;
+    color: #fff8ec; text-shadow: 0 calc(1 * var(--u)) 0 #e2473b;
+  }
+  .sub { font-size: calc(4 * var(--u)); margin-top: calc(5 * var(--u)); color: #f2c14e; letter-spacing: .3em; }
+  .prop {
+    font-size: calc(18 * var(--u)); font-weight: 900; letter-spacing: .2em; padding-left: .2em;
+    color: #f2c14e; text-shadow: 0 calc(1 * var(--u)) 0 #7a5a10;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+
+  /* 梗圖關：大圖＋題目 */
+  .meme {
+    height: 56vh; width: auto; max-width: 84vw; object-fit: contain; border-radius: calc(2 * var(--u));
+    border: calc(.6 * var(--u)) solid #f2c14e; box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0,0,0,.5);
+    margin-bottom: calc(3.5 * var(--u));
+  }
+  .slide .mission.small { font-size: calc(6 * var(--u)); }
+
+  /* 倒數（第 3 關）：點按鈕才開始 */
+  .timer {
+    margin-top: calc(4 * var(--u)); font-size: calc(4 * var(--u)); font-weight: 900; letter-spacing: .1em;
+    color: #08170f; background: #f2c14e; border: 0; border-radius: 99px; padding: .45em 1.4em;
+    box-shadow: 0 calc(.6 * var(--u)) 0 #7a5a10; cursor: pointer; font-family: inherit;
+  }
+  .timer.running { background: transparent; color: #f2c14e; box-shadow: none; font-size: calc(12 * var(--u)); padding: 0; }
+  .timer.low { color: #e2473b; }
+
+  .snow { position: fixed; inset: 0; pointer-events: none; }
+  .snow i {
+    position: absolute; top: -2vh; width: .8vh; height: .8vh; border-radius: 50%;
+    background: rgba(255,255,255,.7);
+    animation: fall linear infinite;
+  }
+  @keyframes fall { to { transform: translateY(105vh); } }
+  .hint {
+    position: fixed; bottom: 2vh; right: 2vw; font-size: max(11px, 1.6vh); color: rgba(255,248,236,.35);
+  }
 </style>
 </head>
-<body data-game="frontline">
-<!-- 純投影片：不連線、不用掃 QR code。題庫來自 quiz-<遊戲>.json（網頁版）或 /slides.json（伺服器版） -->
-<div class="host">
-  <header>
-    <div id="title" class="brand">關卡</div>
-    <div class="controls">
-      <button id="btnPrev" title="← 鍵">◀ 上一關</button>
-      <button id="btnFull" title="F 鍵">全螢幕</button>
-      <button id="btnNext" class="primary" title="空白鍵 / → 鍵">開始 ▶</button>
-    </div>
-  </header>
-  <main id="main"></main>
-</div>
-<div class="tap-hint">空白鍵 / → 下一關　← 上一關　F 全螢幕</div>
+<body>
+<div class="snow" id="snow"></div>
 
-<script src="common.js"></script>
+<section class="slide active">
+  <div class="title">支援前線</div>
+  <div class="sub">各組準備好了嗎？</div>
+</section>
+
+<section class="slide">
+  <div class="tag">第 1 關</div>
+  <div class="num">1</div>
+  <div class="mission">找出 <em>3 個人</em>的手機<br>剩餘電量加起來最接近 <em>100%</em></div>
+</section>
+
+<section class="slide">
+  <div class="tag">第 2 關</div>
+  <div class="num">2</div>
+  <div class="mission">找出 <em>4 個人</em><br>拍出一張像<em>認識十年的老朋友</em>合照</div>
+</section>
+
+<section class="slide">
+  <div class="tag">第 3 關</div>
+  <div class="num">3</div>
+  <div class="mission"><em>30 秒</em>內用外套、圍巾及現場物品<br>打造一位<em>時尚名模</em>並完成走秀</div>
+  <button class="timer" data-sec="30">▶ 開始 30 秒</button>
+</section>
+
+<section class="slide">
+  <div class="tag">第 4 關</div>
+  <div class="num">4</div>
+  <div class="prop">先上道具</div>
+</section>
+
+<section class="slide">
+  <div class="tag">第 5 關・康熙梗圖</div>
+  <img class="meme" src="images/kangxi-1.jpg" alt="康熙梗圖 1">
+  <div class="mission small">這張梗圖在說<em>什麼</em>？</div>
+</section>
+
+<section class="slide">
+  <div class="tag">第 6 關・康熙梗圖</div>
+  <img class="meme" src="images/kangxi-2.jpg" alt="康熙梗圖 2">
+  <div class="mission small">這張梗圖在說<em>什麼</em>？</div>
+</section>
+
+<section class="slide">
+  <div class="tag">第 7 關・康熙梗圖</div>
+  <img class="meme" src="images/kangxi-3.jpg" alt="康熙梗圖 3">
+  <div class="mission small">這張梗圖在說<em>什麼</em>？</div>
+</section>
+
+<div class="hint">點畫面右邊下一頁・左邊上一頁　← → 換頁 · F 全螢幕</div>
+
 <script>
-const $main = document.getElementById('main');
-const $next = document.getElementById('btnNext');
-const $prev = document.getElementById('btnPrev');
-const GAME = new URLSearchParams(location.search).get('game') || document.body.dataset.game || 'frontline';
-let quiz = null;
-let idx = -1; // -1 封面，0..n-1 關卡，n 完成畫面
-let tick = null;
-
-const dotsHtml = (i, n) => `<div class="dots">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('')}</div>`;
-
-function render() {
-  clearInterval(tick);
-  const n = quiz.questions.length;
-  document.getElementById('title').textContent = quiz.title;
-  $prev.disabled = idx < 0;
-  $next.disabled = idx >= n;
-  $next.textContent = idx < 0 ? '開始 ▶' : idx === n - 1 ? '完成 🎉' : idx >= n ? '已完成' : '下一關 ▶';
-
-  if (idx < 0) {
-    $main.innerHTML = `
-      <div class="slides-cover">
-        <div class="big-icon">${esc(quiz.questions[0] && quiz.questions[0].icon || '🏃')}</div>
-        <div class="eyebrow">CHALLENGE</div>
-        <h1 class="grad-text">${esc(quiz.title)}</h1>
-        <div class="sub">共 ${n} 關・準備好就按「開始」</div>
-      </div>`;
-    return;
+  const slides = document.querySelectorAll('.slide');
+  let i = 0;
+  function go(n) {
+    slides[i].classList.remove('active');
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides[i].classList.add('active');
   }
-  if (idx >= n) {
-    $main.innerHTML = `
-      <div class="slides-cover">
-        <div class="eyebrow">ALL CLEAR</div>
-        <h1 class="grad-text">${esc(quiz.title)} 完成！🎉</h1>
-      </div>`;
-    confetti();
-    return;
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); go(i + 1); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(i - 1);
+    if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+    }
+  });
+  document.addEventListener('click', e => go(e.clientX < innerWidth / 4 ? i - 1 : i + 1));
+
+  // 倒數按鈕：點了才開始，不會換頁
+  document.querySelectorAll('.timer').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (btn.classList.contains('running')) return;
+      const end = Date.now() + btn.dataset.sec * 1000;
+      btn.classList.add('running');
+      const t = setInterval(() => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        btn.textContent = left ? left : '時間到！';
+        btn.classList.toggle('low', left <= 5);
+        if (!left) clearInterval(t);
+      }, 100);
+    });
+  });
+
+  const snow = document.getElementById('snow');
+  for (let k = 0; k < 40; k++) {
+    const s = document.createElement('i');
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.animationDuration = 6 + Math.random() * 8 + 's';
+    s.style.animationDelay = -Math.random() * 14 + 's';
+    s.style.opacity = .3 + Math.random() * .6;
+    snow.appendChild(s);
   }
-
-  const q = quiz.questions[idx];
-  const icon = q.icon || '🙋';
-  const mid = q.image
-    ? `<img class="q-img big" src="${q.image}" alt="">`
-    : q.countdown
-      ? `<div class="ring" id="ring"><span>${q.countdown}</span></div><button class="start-timer" id="startTimer">▶ 開始計時 ${q.countdown} 秒</button>`
-      : `<div class="show-hand">${esc(icon)}</div>`;
-  $main.innerHTML = `
-    <div class="q-top"><span class="pill glass">第 ${idx + 1} / ${n} 關</span>${dotsHtml(idx, n)}<span class="hint">${esc(icon)} ${esc(q.tag || quiz.title)}</span></div>
-    <div class="q-card glass show-card">${esc(q.question)}</div>
-    <div class="q-mid show-mid">${mid}</div>`;
-
-  const $start = document.getElementById('startTimer');
-  if ($start) $start.onclick = (e) => {
-    e.stopPropagation();
-    $start.remove();
-    const $r = document.getElementById('ring');
-    const total = q.countdown * 1000;
-    const end = Date.now() + total;
-    const upd = () => {
-      const left = Math.max(0, end - Date.now());
-      const sec = Math.ceil(left / 1000);
-      $r.firstChild.textContent = sec || '時間到';
-      $r.style.setProperty('--p', (left / total) * 100);
-      $r.classList.toggle('low', sec <= 5);
-      if (!left) { clearInterval(tick); $r.classList.add('done'); }
-    };
-    upd();
-    tick = setInterval(upd, 100);
-  };
-}
-
-const go = (d) => {
-  if (!quiz) return;
-  const n = quiz.questions.length;
-  const to = Math.min(n, Math.max(-1, idx + d));
-  if (to !== idx) { idx = to; render(); }
-};
-$next.onclick = () => go(1);
-$prev.onclick = () => go(-1);
-document.getElementById('btnFull').onclick = () => {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen().catch(() => {});
-};
-document.addEventListener('keydown', (e) => {
-  if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
-  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1);
-  else if (e.key === 'f' || e.key === 'F') document.getElementById('btnFull').click();
-});
-
-function confetti() {
-  const colors = ['#ff7a9c', '#5ab8ff', '#ffd36b', '#b18cff', '#ffd58a', '#fff'];
-  for (let i = 0; i < 180; i++) {
-    const d = document.createElement('div');
-    d.className = 'confetti';
-    d.style.left = Math.random() * 100 + 'vw';
-    d.style.background = colors[i % colors.length];
-    d.style.animationDuration = 2.5 + Math.random() * 3 + 's';
-    d.style.animationDelay = Math.random() * 1.5 + 's';
-    document.body.appendChild(d);
-    setTimeout(() => d.remove(), 8000);
-  }
-}
-
-(async () => {
-  const urls = [`quiz-${GAME}.json`, '/slides.json?game=' + encodeURIComponent(GAME)];
-  for (const u of urls) {
-    try {
-      const r = await fetch(u, { cache: 'no-store' });
-      if (r.ok) { quiz = await r.json(); break; }
-    } catch (e) { /* 試下一個 */ }
-  }
-  if (!quiz) { $main.innerHTML = '<div class="slides-cover"><div class="sub">找不到關卡資料</div></div>'; return; }
-  render();
-})();
 </script>
 </body>
 </html>
