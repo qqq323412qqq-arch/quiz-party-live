@@ -38,8 +38,14 @@
   // 手機遙控器不需要題目圖片：不經過公共 MQTT 傳送，也省流量
   const withoutImage = (hv) =>
     hv.question && hv.question.image ? Object.assign({}, hv, { question: Object.assign({}, hv.question, { image: undefined }) }) : hv;
-  function sendRemote(s, hv) {
-    if (client) send(client, topicDown(ROOM, s.cid), { t: 'ev', sid: s.sid, data: viewFor(s.role, s.id, withoutImage(hv || engine.hostView())) });
+  // 人多時省流量：畫面沒變（倒數秒數不算）就不重送；手機重新訂閱或心跳時 force 一定送
+  function sendRemote(s, hv, force) {
+    if (!client) return;
+    const data = viewFor(s.role, s.id, withoutImage(hv || engine.hostView()));
+    const sig = JSON.stringify(Object.assign({}, data, { remainingMs: 0 }));
+    if (!force && sig === s.sig) return;
+    s.sig = sig;
+    send(client, topicDown(ROOM, s.cid), { t: 'ev', sid: s.sid, data });
   }
   function push() {
     if (queued || !engine) return;
@@ -100,7 +106,7 @@
         const s = remoteSubs.get(k) || { cid: m.cid, sid: m.sid };
         Object.assign(s, { role: m.role === 'host' ? 'host' : 'player', id: String(m.id || ''), last: Date.now() });
         remoteSubs.set(k, s);
-        sendRemote(s);
+        sendRemote(s, null, true);
       } else if (m.t === 'unsub') {
         remoteSubs.delete(m.cid + ':' + m.sid);
       } else if (m.t === 'api') {

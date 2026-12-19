@@ -50,6 +50,9 @@
         return;
       }
       onChange();
+      // 看題時間：每題可用 ready（秒）指定，沒寫就用預設
+      const rq = quiz.questions[index];
+      game.readyMs = rq.ready ? rq.ready * 1000 : READY_MS;
       game.timer = setTimeout(() => {
         const q = quiz.questions[index];
         game.phase = 'question';
@@ -57,7 +60,7 @@
         game.deadline = game.startAt + q.time * 1000;
         onChange();
         game.timer = setTimeout(reveal, q.time * 1000 + 300);
-      }, READY_MS);
+      }, game.readyMs);
     }
 
     function reveal() {
@@ -159,7 +162,7 @@
         players: [...players.values()].map((p) => p.name),
         answeredCount: game.answers.size,
         remainingMs: remainingMs(),
-        readyMs: READY_MS,
+        readyMs: game.readyMs || READY_MS,
         question: showsQuestion() ? publicQuestion(game.phase === 'reveal') : null,
       };
       // 圖片只給投影幕（不傳到手機，省流量）；揭曉時換成沒打碼的版本
