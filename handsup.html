@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>現場搶答</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(ellipse at top, #1f4d3a 0%, #0f2a20 55%, #08170f 100%);
+    color: #fff8ec;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* 直放（手機、iPad 直拿）時用寬度換算字級，才不會被切掉 */
+  :root { --u: min(1vh, 1.15vw); }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: calc(6 * var(--u)) 8vw;
+    opacity: 0; pointer-events: none;
+    transition: opacity .4s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .tag {
+    font-size: calc(3.2 * var(--u)); letter-spacing: .5em; color: #f2c14e;
+    margin-bottom: calc(3 * var(--u)); padding-left: .5em;
+  }
+  .num {
+    font-size: calc(22 * var(--u)); font-weight: 900; line-height: 1;
+    color: #e2473b; text-shadow: 0 calc(.6 * var(--u)) 0 #7a1c15;
+    margin-bottom: calc(4 * var(--u));
+  }
+  .mission {
+    font-size: calc(7.5 * var(--u)); font-weight: 800; line-height: 1.45;
+    letter-spacing: .06em; max-width: 85vw;
+  }
+  .mission em { font-style: normal; color: #f2c14e; }
+  .title {
+    font-size: calc(20 * var(--u)); font-weight: 900; letter-spacing: .15em;
+    color: #fff8ec; text-shadow: 0 calc(1 * var(--u)) 0 #e2473b;
+  }
+  .sub { font-size: calc(4 * var(--u)); margin-top: calc(5 * var(--u)); color: #f2c14e; letter-spacing: .3em; }
+  .prop {
+    font-size: calc(18 * var(--u)); font-weight: 900; letter-spacing: .2em; padding-left: .2em;
+    color: #f2c14e; text-shadow: 0 calc(1 * var(--u)) 0 #7a5a10;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+
+  /* 梗圖關：大圖＋題目 */
+  .meme {
+    height: 56vh; width: auto; max-width: 84vw; object-fit: contain; border-radius: calc(2 * var(--u));
+    border: calc(.6 * var(--u)) solid #f2c14e; box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0,0,0,.5);
+    margin-bottom: calc(3.5 * var(--u));
+  }
+  .slide .mission.small { font-size: calc(6 * var(--u)); }
+
+  /* 倒數（第 3 關）：點按鈕才開始 */
+  .timer {
+    margin-top: calc(4 * var(--u)); font-size: calc(4 * var(--u)); font-weight: 900; letter-spacing: .1em;
+    color: #08170f; background: #f2c14e; border: 0; border-radius: 99px; padding: .45em 1.4em;
+    box-shadow: 0 calc(.6 * var(--u)) 0 #7a5a10; cursor: pointer; font-family: inherit;
+  }
+  .timer.running { background: transparent; color: #f2c14e; box-shadow: none; font-size: calc(12 * var(--u)); padding: 0; }
+  .timer.low { color: #e2473b; }
+
+  .snow { position: fixed; inset: 0; pointer-events: none; }
+  .snow i {
+    position: absolute; top: -2vh; width: .8vh; height: .8vh; border-radius: 50%;
+    background: rgba(255,255,255,.7);
+    animation: fall linear infinite;
+  }
+  @keyframes fall { to { transform: translateY(105vh); } }
+  .hint {
+    position: fixed; bottom: 2vh; right: 2vw; font-size: max(11px, 1.6vh); color: rgba(255,248,236,.35);
+  }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+
+<section class="slide active">
+  <div class="title">現場搶答</div>
+  <div class="sub">舉手最快的人回答！</div>
+</section>
+
+<section class="slide">
+  <div class="tag">第 1 題</div>
+  <div class="num">1</div>
+  <div class="mission"><em>15 秒</em>內<br>說出水水的 <em>5 部影片</em></div>
+  <button class="timer" data-sec="15">▶ 開始 15 秒</button>
+</section>
+
+<section class="slide">
+  <div class="tag">第 2 題</div>
+  <img class="meme" src="images/product.jpg" alt="宣傳圖">
+  <div class="mission small">這張圖在宣傳<em>哪個商品</em>？</div>
+</section>
+
+<div class="hint">點畫面右邊下一頁・左邊上一頁　← → 換頁 · F 全螢幕</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let i = 0;
+  function go(n) {
+    slides[i].classList.remove('active');
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides[i].classList.add('active');
+  }
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); go(i + 1); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(i - 1);
+    if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+    }
+  });
+  document.addEventListener('click', e => go(e.clientX < innerWidth / 4 ? i - 1 : i + 1));
+
+  // 倒數按鈕：點了才開始，不會換頁
+  document.querySelectorAll('.timer').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (btn.classList.contains('running')) return;
+      const end = Date.now() + btn.dataset.sec * 1000;
+      btn.classList.add('running');
+      const t = setInterval(() => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        btn.textContent = left ? left : '時間到！';
+        btn.classList.toggle('low', left <= 5);
+        if (!left) clearInterval(t);
+      }, 100);
+    });
+  });
+
+  const snow = document.getElementById('snow');
+  for (let k = 0; k < 40; k++) {
+    const s = document.createElement('i');
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.animationDuration = 6 + Math.random() * 8 + 's';
+    s.style.animationDelay = -Math.random() * 14 + 's';
+    s.style.opacity = .3 + Math.random() * .6;
+    snow.appendChild(s);
+  }
+</script>
+</body>
+</html>
