@@ -181,7 +181,7 @@
       }
       if (game.phase === 'reveal' || game.phase === 'final') {
         view.leaderboard = ranking()
-          .slice(0, game.phase === 'final' ? 10 : 5)
+          .slice(0, game.phase === 'final' ? Infinity : 5) // 最終排名列出所有人
           .map((p) => ({ name: p.name, score: p.score, lastPoints: p.lastPoints, rank: p.rank, streak: p.streak }));
       }
       return view;

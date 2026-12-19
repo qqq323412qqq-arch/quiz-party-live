@@ -210,12 +210,19 @@ function render(s) {
     const pod = (p, n) => p
       ? `<div class="pod p${n}"><div class="who">${n === 1 ? '<div class="crown">👑</div>' : ''}${avatar(p.name)}<div class="nm">${esc(p.name)}</div><div class="pts">${p.score} 分</div></div><div class="step">${n}</div></div>`
       : `<div class="pod p${n}"></div>`;
+    // 全部玩家的分數：人多時自動分成 2～3 欄
+    const cols = lb.length > 30 ? 3 : lb.length > 12 ? 2 : 1;
+    const row = (p) => `<li class="${p.rank <= 3 ? 'top' : ''}"><span class="rk">${p.rank}</span>${avatar(p.name)}<span class="nm">${esc(p.name)}</span><span class="sc">${p.score}</span></li>`;
     $main.innerHTML = `
       <div class="final">
-        <div class="eyebrow">FINAL RESULTS</div>
-        <h1 class="grad-text">最終排名</h1>
-        <div class="podium">${pod(lb[1], 2)}${pod(lb[0], 1)}${pod(lb[2], 3)}</div>
-        <div class="rest">${lb.slice(3).map((p) => `<span class="chip glass">${avatar(p.name)}${esc(p.name)} <small>#${p.rank}・${p.score}</small></span>`).join('')}</div>
+        <div class="final-head"><div class="eyebrow">FINAL RESULTS</div><h1 class="grad-text">最終排名</h1></div>
+        <div class="final-body">
+          <div class="podium">${pod(lb[1], 2)}${pod(lb[0], 1)}${pod(lb[2], 3)}</div>
+          <div class="all-scores glass">
+            <div class="all-title">📋 全部成績（${lb.length} 人）</div>
+            <ol class="all-list" style="--cols:${cols}">${lb.map(row).join('')}</ol>
+          </div>
+        </div>
       </div>`;
     setTimeout(confetti, 2400);
   }
