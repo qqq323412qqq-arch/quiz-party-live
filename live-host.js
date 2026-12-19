@@ -167,6 +167,13 @@
     const style = document.createElement('style');
     style.textContent = '.qr-card .url{font-size:2vh;word-break:break-all;max-width:44vh;margin:0 auto}';
     document.head.appendChild(style);
+    // 不需要密碼的遊戲（題庫檔設 "public": true）：直接開始
+    if (GAME) {
+      try {
+        const r = await realFetch(`quiz-${GAME}.json`, { cache: 'no-store' });
+        if (r.ok) return start(await r.json());
+      } catch (e) { /* 沒有公開題庫，改用密碼 */ }
+    }
     const saved = sessionStorage.getItem('qpPw');
     if (saved) {
       try { return start(await unlock(saved)); } catch (e) { sessionStorage.removeItem('qpPw'); }
