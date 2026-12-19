@@ -96,7 +96,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 
 /* 大廳 */
 .lobby { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 5vw; align-items: center; padding: 0 2vw; }
-.qr-card { position: relative; padding: calc(2.4 * var(--u)); border-radius: calc(3 * var(--u)); text-align: center; animation: rise-in .8s ease; }
+.qr-card { position: relative; width: min-content; /* 卡片寬度跟著 QR code，長網址自動換行，不會多出白邊 */ padding: calc(2.4 * var(--u)); border-radius: calc(3 * var(--u)); text-align: center; animation: rise-in .8s ease; }
 .qr-card::before {
   content: ""; position: absolute; inset: -3px; border-radius: inherit; z-index: -1;
   background: conic-gradient(from var(--ang, 0deg), var(--gold), var(--pink), #8b7bff, var(--gold));
@@ -107,7 +107,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 .qr-card .qr { background: #fff; border-radius: calc(2 * var(--u)); padding: calc(1.8 * var(--u)); }
 .qr-card img { width: calc(44 * var(--u)); height: calc(44 * var(--u)); display: block; }
 .qr-card .tag { margin-top: calc(1.8 * var(--u)); font-size: calc(2.2 * var(--u)); color: var(--text-dim); }
-.qr-card .url { font-family: var(--num); font-size: calc(2.8 * var(--u)); font-weight: 700; letter-spacing: .02em; }
+.qr-card .url { font-family: var(--num); font-size: calc(2.8 * var(--u)); font-weight: 700; letter-spacing: .02em;  overflow-wrap: anywhere; }
 .lobby .eyebrow { font-size: calc(2.4 * var(--u)); letter-spacing: .3em; color: var(--gold); margin-bottom: calc(1.5 * var(--u)); }
 .lobby h1 { font-size: calc(8 * var(--u)); line-height: 1.15; margin: 0 0 calc(3 * var(--u)); font-weight: 900; }
 .steps { display: flex; gap: 1.2vw; margin-bottom: calc(4 * var(--u)); flex-wrap: wrap; }
