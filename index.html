@@ -133,9 +133,9 @@ function render(s) {
       <div class="sub">抬頭看投影幕，等主持人開始<br>目前 ${s.playerCount} 人在場</div>${loading}</div>`);
   } else if (s.phase === 'show') {
     center(`<div class="logo">QUESTION ${q.index + 1} / ${q.total}</div>
-      <div class="big">🙋</div>
+      <div class="big">${esc(q.icon || '🙋')}</div>
       <div class="msg" style="font-size:21px;line-height:1.45">${esc(q.question)}</div>
-      <div class="sub">這題看投影幕，<b>現場舉手搶答</b>！</div>`);
+      <div class="sub">${q.tag ? `【${esc(q.tag)}】這關看投影幕，在現場進行！` : '這題看投影幕，<b>現場舉手搶答</b>！'}</div>`);
   } else if (s.phase === 'ready') {
     center(`<div class="logo">QUESTION ${q.index + 1} / ${q.total}</div>
       <div class="big grad-text" style="font-family:var(--num);font-weight:800">Q${q.index + 1}</div>

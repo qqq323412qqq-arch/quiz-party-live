@@ -146,6 +146,9 @@
         question: q.question,
         options: q.options || [],
         time: q.time,
+        tag: q.tag, // 舉手題／關卡的標籤，例如「支援前線」
+        icon: q.icon,
+        countdown: q.countdown, // 關卡倒數秒數（主持人按開始）
         answer: withAnswer ? q.answer : undefined,
       };
     }

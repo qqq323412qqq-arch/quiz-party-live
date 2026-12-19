@@ -118,10 +118,34 @@ function render(s) {
 
   if (s.phase === 'show') {
     if (same) return;
+    const icon = q.icon || '🙋';
+    const mid = q.image
+      ? `<img class="q-img big" src="${q.image}" alt="">`
+      : q.countdown
+        ? `<div class="ring" id="ring"><span>${q.countdown}</span></div><button class="start-timer" id="startTimer">▶ 開始計時 ${q.countdown} 秒</button>`
+        : `<div class="show-hand">${esc(icon)}</div>`;
     $main.innerHTML = `
-      <div class="q-top"><span class="pill glass">第 ${q.index + 1} / ${q.total} 題</span>${dotsHtml(q)}<span class="hint">🙋 現場舉手搶答</span></div>
+      <div class="q-top"><span class="pill glass">第 ${q.index + 1} / ${q.total} 題</span>${dotsHtml(q)}<span class="hint">${esc(icon)} ${esc(q.tag || '現場舉手搶答')}</span></div>
       <div class="q-card glass show-card">${esc(q.question)}</div>
-      <div class="q-mid">${q.image ? `<img class="q-img big" src="${q.image}" alt="">` : '<div class="show-hand">🙋</div>'}</div>`;
+      <div class="q-mid show-mid">${mid}</div>`;
+    // 關卡倒數：主持人按「開始計時」才開始，時間到圈圈變紅
+    const $start = document.getElementById('startTimer');
+    if ($start) $start.onclick = () => {
+      $start.remove();
+      const $r = document.getElementById('ring');
+      const total = q.countdown * 1000;
+      const end = Date.now() + total;
+      const upd = () => {
+        const left = Math.max(0, end - Date.now());
+        const sec = Math.ceil(left / 1000);
+        $r.firstChild.textContent = sec || '時間到';
+        $r.style.setProperty('--p', (left / total) * 100);
+        $r.classList.toggle('low', sec <= 5);
+        if (!left) { clearInterval(tick); $r.classList.add('done'); }
+      };
+      upd();
+      tick = setInterval(upd, 100);
+    };
     return;
   }
 

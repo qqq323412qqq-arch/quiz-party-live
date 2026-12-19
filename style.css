@@ -337,3 +337,8 @@ body.res-ok .sub, body.res-bad .sub { color: rgba(255,255,255,.9); }
   .final .pod { width: 24vw; }
   .final .pod .nm { max-width: 24vw; }
 }
+
+/* 關卡（支援前線）：倒數圈圈 + 開始計時按鈕 */
+.show-mid { flex-direction: column; gap: calc(3 * var(--u)); }
+.start-timer { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #3a2400; font-weight: 900; border: 0; border-radius: 99px; padding: .7em 2em; font-size: max(16px, calc(3 * var(--u))); box-shadow: 0 1vh 3vh rgba(0,0,0,.35); }
+.ring.done span { font-size: calc(5 * var(--u)); }
