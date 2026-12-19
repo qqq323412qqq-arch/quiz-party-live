@@ -23,12 +23,37 @@ window.QP = (function () {
 
   function connect(onConnect) {
     status('wait');
-    const client = mqtt.connect(BROKER, { clientId: 'qp_' + rand(12), keepalive: 30, reconnectPeriod: 2000, connectTimeout: 10000, clean: true });
+    const client = mqtt.connect(BROKER, { clientId: 'qp_' + rand(12), keepalive: 6, reconnectPeriod: 1000, connectTimeout: 8000, clean: true });
     client.on('connect', () => { status('on'); onConnect && onConnect(); });
     client.on('reconnect', () => status('wait'));
     client.on('offline', () => status('off'));
     client.on('error', () => status('off'));
+
+    // 手機螢幕關掉或切到別的 App 再回來時，舊連線常常已經「假死」（看起來連著、其實收不到）。
+    // 原本要等將近一分鐘才發現，期間畫面卡在舊題目。回到畫面就直接換一條新連線，馬上補上目前畫面。
+    let hiddenAt = 0;
+    let revived = 0;
+    const revive = () => {
+      if (Date.now() - revived < 1500) return;
+      revived = Date.now();
+      status('wait');
+      client.end(true, () => client.reconnect());
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else { if (hiddenAt && Date.now() - hiddenAt > 1000) revive(); hiddenAt = 0; keepAwake(); }
+    });
+    window.addEventListener('pageshow', (e) => e.persisted && revive());
+    window.addEventListener('online', revive);
+    keepAwake();
     return client;
+  }
+
+  // 遊戲中盡量不讓螢幕自動變暗關閉（支援的瀏覽器才有作用）
+  let wakeLock = null;
+  function keepAwake() {
+    if (!('wakeLock' in navigator) || (wakeLock && !wakeLock.released) || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').then((l) => (wakeLock = l)).catch(() => {});
   }
 
   const send = (client, topic, obj) => client.publish(topic, JSON.stringify(obj), { qos: 1 });
