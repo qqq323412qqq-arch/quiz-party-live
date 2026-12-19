@@ -11,6 +11,8 @@
   const keep = new URLSearchParams();
   keep.set('room', ROOM);
   keep.set('key', HOST_KEY);
+  const GAME = (params.get('game') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
+  if (GAME) keep.set('game', GAME);
   if (params.get('broker')) keep.set('broker', BROKER);
   history.replaceState(null, '', location.pathname + '?' + keep.toString());
 
@@ -124,7 +126,7 @@
   // ---------- 用密碼解開題庫 ----------
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   async function unlock(pw) {
-    const enc = await (await realFetch('quiz.enc.json', { cache: 'no-store' })).json();
+    const enc = await (await realFetch(GAME ? `quiz-${GAME}.enc.json` : 'quiz.enc.json', { cache: 'no-store' })).json();
     const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey(
       { name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' },

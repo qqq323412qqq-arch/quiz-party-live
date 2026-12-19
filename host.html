@@ -81,7 +81,7 @@ function render(s) {
     lobby: '開始遊戲 ▶',
     ready: '準備中…',
     question: '提早結束 ⏹',
-    show: q && q.index + 1 >= q.total ? '看最終排名 🏆' : '下一題 ▶',
+    show: q && q.index + 1 >= q.total ? (s.scored ? '看最終排名 🏆' : '結束 🎉') : '下一題 ▶',
     reveal: q && q.index + 1 >= q.total ? '看最終排名 🏆' : '下一題 ▶',
     final: '遊戲結束',
   }[s.phase];
@@ -230,6 +230,14 @@ function render(s) {
 
   if (s.phase === 'final') {
     if (same) return;
+    if (!s.scored) {
+      $main.innerHTML = `
+        <div class="final">
+          <div class="final-head" style="margin:auto 0"><div class="eyebrow">ALL CLEAR</div><h1 class="grad-text">${esc(s.title)} 完成！🎉</h1></div>
+        </div>`;
+      setTimeout(confetti, 300);
+      return;
+    }
     const lb = s.leaderboard;
     const pod = (p, n) => p
       ? `<div class="pod p${n}"><div class="who">${n === 1 ? '<div class="crown">👑</div>' : ''}${avatar(p.name)}<div class="nm">${esc(p.name)}</div><div class="pts">${p.score} 分</div></div><div class="step">${n}</div></div>`

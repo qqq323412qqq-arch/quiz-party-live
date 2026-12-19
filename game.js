@@ -166,6 +166,7 @@
         answeredCount: game.answers.size,
         remainingMs: remainingMs(),
         readyMs: game.readyMs || READY_MS,
+        scored: quiz.questions.some((q) => !isShow(q)), // 全部都是關卡（沒有計分題）時，結尾不顯示排名
         question: showsQuestion() ? publicQuestion(game.phase === 'reveal') : null,
       };
       // 圖片只給投影幕（不傳到手機，省流量）；揭曉時換成沒打碼的版本
